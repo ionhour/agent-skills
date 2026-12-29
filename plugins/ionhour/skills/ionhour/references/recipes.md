@@ -39,7 +39,7 @@ If a request contains several of these tasks, follow only the recipes needed for
 - Use read-only discovery before writes. Resolve names to ids with `find_job_by_name` and `find_check_by_name` and reuse what exists instead of creating duplicates.
 - Ask before expanding beyond the requested scope or creating public status pages, incidents, announcements, alert destinations, paid resources, or destructive changes. Several deletes are soft and reversible with the `restore_*` tools, but signal and incident history is purged on delete and is not recovered.
 - MCP is the control plane, not the telemetry path. Jobs must send heartbeats directly from the real runtime to the public ping URL `https://signal.ionhour.com/api/signals/ping/{token}` (success), `…/{token}/fail` (failure), or `…/{token}/start` (run started). The ping URL contains the job token, which is the job's only credential; keep it out of chat transcripts and source control. See [Control plane, not data plane](https://docs.ionhour.com/api-reference/mcp#control-plane-not-data-plane).
-- Report telemetry with the `curl` snippet from `get_job_integration_guide` or the plain ping URL from the real runtime. Official SDKs are documented in the SDK section of the docs as they are published; do not add an SDK dependency that is not listed there. Never send a heartbeat from the agent session and claim the workload is monitored: a heartbeat from the agent proves nothing about the runtime. (The `send_heartbeat`, `send_failure_signal` and `list_signals` tools are not granted to signed-in connector sessions at all.) Never deliberately fail a production workload to test alerting.
+- Report telemetry with the snippet from `get_job_integration_guide` or the plain ping URL from the real runtime. Official SDKs are documented in the SDK section of the docs as they are published; do not add an SDK dependency that is not listed there. Never send a heartbeat from the agent session and claim the workload is monitored: a heartbeat from the agent proves nothing about the runtime. (The `send_heartbeat`, `send_failure_signal` and `list_signals` tools are not granted to signed-in connector sessions at all.) Never deliberately fail a production workload to test alerting.
 - The Ionhour connector signs in with the human's Ionhour account (OAuth). Never ask the human to paste a key, token, or password into the conversation.
 - Request signal payloads, incident notes, and private status-page configuration only when the task requires them.
 - Plan-limit errors return a tool result with `isError: true` and an `error` string of the form "Your `<plan>` plan allows a maximum of N `<resource>`. Please upgrade your plan to add more." Stop, report the message, point the human at **Workspace → Billing** in the dashboard, and do not retry with different values. Call `get_workspace` first so you know the limits and current usage before bulk creation.
@@ -138,7 +138,7 @@ list_projects({})
 
 An audit is read-only unless the human separately asks you to implement its recommendations.
 
-Inspect the same execution boundaries as [Onboard a project](#2-discover), plus existing projects, dependencies, alert routing, deployments, and status pages. Inspect the boundary that runs, not merely the repository's dominant language. A shell command in a Python repository is a `curl` heartbeat; a long-running service reports from inside its own loop after each useful-work checkpoint.
+Inspect the same execution boundaries as [Onboard a project](#2-discover), plus existing projects, dependencies, alert routing, deployments, and status pages. Inspect the boundary that runs, not merely the repository's dominant language. A shell command in a Python repository reports with an HTTP request from the shell; a long-running service reports from inside its own loop after each useful-work checkpoint.
 
 Use the inventory from the connection recipe, then enumerate:
 
@@ -219,11 +219,7 @@ register_job({
 })
 ```
 
-The result includes the job id, its token, and the public ping URL. Have the real scheduler command report to it. The smallest safe integration pings on success and on failure:
-
-```bash
-0 2 * * * /usr/local/bin/nightly-backup && curl -fsS -m 10 --retry 2 "$IONHOUR_PING_URL" || curl -fsS -m 10 "$IONHOUR_PING_URL/fail"
-```
+The result includes the job id, its token, and the public ping URL. Have the real scheduler command report to it. The smallest safe integration requests the ping URL after the command succeeds, and the same URL with `/fail` added when it fails, each with a short timeout. Take the line for the scheduler from the integration guide below instead of writing your own.
 
 Keep the ping URL in the host's environment or secret store, not in the crontab text you paste into chat. `get_job_integration_guide({"jobId": 42})` returns ready-made snippets for shell, cron, CI, Node, and Python using the job's actual token. Add an optional `?duration=<ms>` query parameter to record run time, and ping `…/start` when a run begins if the human wants start-to-finish correlation.
 

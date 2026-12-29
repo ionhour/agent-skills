@@ -11,7 +11,7 @@ claude plugin marketplace add ionhour/agent-skills
 claude plugin install ionhour@ionhour
 ```
 
-Then run `/mcp` and sign in to `ionhour`. Skill only, for other agents: `npx skills add ionhour/agent-skills`.
+Then run `/mcp` and sign in to `ionhour`. To use only the skill with another agent, see the [install instructions](https://docs.ionhour.com/agents/quickstart#install-the-ionhour-skill).
 
 ## Layout
 
