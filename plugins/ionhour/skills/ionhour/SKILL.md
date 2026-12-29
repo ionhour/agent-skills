@@ -3,7 +3,7 @@ name: ionhour
 description: Work on Ionhour uptime monitoring, incidents, on-call alerting and status pages for a human through the Ionhour MCP server. Onboard a project, connect a workspace, audit coverage, add monitoring for cron jobs, workers and scheduled tasks (Jobs, inbound heartbeats) or websites, APIs, DNS, TCP and TLS endpoints (Checks, outbound probes), investigate an incident, report uptime and reliability, change configuration, run a deployment window, route alerts to email or webhook channels through escalation policies, and post status page updates. Use when the human mentions Ionhour, a ping URL on signal.ionhour.com, a heartbeat token, asks whether their jobs or endpoints are monitored, why an incident opened, who gets alerted, or what their status page shows, or when you add a scheduled job to a repository that already reports to Ionhour.
 license: MIT
 metadata:
-  version: "1.0.2"
+  version: "1.0.3"
   homepage: https://docs.ionhour.com/agents/quickstart
 ---
 

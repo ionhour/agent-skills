@@ -83,7 +83,7 @@ Every tool the hosted Ionhour MCP server (`https://mcp.ionhour.com`) exposes, by
 | `search_incidents` | read | Search incidents by state, text or period. |
 | `get_incident` | read | Get details for a specific incident. |
 | `get_incident_timeline` | read | Incident and signal history for a check or job. |
-| `diagnose_incident` | read | AI root-cause hypothesis for an incident, where the workspace has it enabled. |
+| `diagnose_incident` | read | Root-cause hypothesis for an incident, where the workspace has AI diagnosis enabled. Another AI model writes it: Ionhour sends the incident's details through OpenRouter to Claude by Anthropic. |
 | `acknowledge_incident` | write | Acknowledge an active incident. |
 | `resolve_incident` | write | Manually resolve an incident. |
 | `create_incident` | write | Create a manual incident. |
