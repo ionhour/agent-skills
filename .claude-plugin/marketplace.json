@@ -1,0 +1,15 @@
+{
+  "name": "ionhour",
+  "description": "Ionhour plugins for Claude: uptime monitoring, on-call alerting and status pages.",
+  "owner": {
+    "name": "Ionhour",
+    "url": "https://ionhour.com"
+  },
+  "plugins": [
+    {
+      "name": "ionhour",
+      "source": "./plugins/ionhour",
+      "description": "Monitor cron jobs, workers and endpoints, investigate incidents, route alerts to on-call, and publish status page updates with Ionhour."
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ionhour": {
+      "type": "http",
+      "url": "https://mcp.ionhour.com"
+    }
+  }
+}

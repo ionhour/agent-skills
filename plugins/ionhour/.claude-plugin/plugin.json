@@ -1,0 +1,28 @@
+{
+  "name": "ionhour",
+  "displayName": "Ionhour",
+  "version": "1.0.0",
+  "description": "Uptime monitoring, incident response, on-call alerting and status pages with Ionhour. Adds the Ionhour skill and connects the hosted Ionhour MCP server (sign in with your Ionhour account).",
+  "author": {
+    "name": "Ionhour",
+    "url": "https://ionhour.com"
+  },
+  "homepage": "https://docs.ionhour.com/agents/quickstart",
+  "repository": "https://github.com/ionhour/agent-skills",
+  "license": "MIT",
+  "keywords": [
+    "monitoring",
+    "uptime",
+    "heartbeat",
+    "cron",
+    "incidents",
+    "on-call",
+    "alerting",
+    "status-page",
+    "mcp"
+  ],
+  "documentationUrl": "https://docs.ionhour.com/agents/quickstart",
+  "supportUrl": "https://ionhour.com/contact",
+  "privacyPolicyUrl": "https://ionhour.com/privacy",
+  "termsOfServiceUrl": "https://ionhour.com/terms"
+}
