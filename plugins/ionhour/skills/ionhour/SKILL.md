@@ -1,17 +1,16 @@
 ---
 name: ionhour
-description: Work on Ionhour uptime monitoring, incidents, on-call alerting and status pages for a human through the Ionhour MCP server. Onboard a project, connect a workspace, audit coverage, add monitoring for cron jobs, workers and scheduled tasks (Jobs, inbound heartbeats) or websites, APIs, DNS, TCP and TLS endpoints (Checks, outbound probes), investigate an incident, report uptime and reliability, change configuration, run a deployment window, route alerts to email or webhook channels through escalation policies, and post status page updates. Use when the human mentions Ionhour, a ping URL on signal.ionhour.com, a heartbeat token, asks whether their jobs or endpoints are monitored, why an incident opened, who gets alerted, or what their status page shows, or when you add a scheduled job to a repository that already reports to Ionhour.
+description: Work on Ionhour uptime monitoring, incidents, on-call alerting and status pages for a human through the Ionhour MCP server. Onboard a project, connect a workspace, audit coverage, add monitoring for cron jobs, workers and scheduled tasks (Jobs, inbound heartbeats) or websites, APIs, DNS, TCP and TLS endpoints (Checks, outbound probes), investigate an incident, report uptime and reliability, change configuration, run a deployment window, route alerts to email or webhook channels through escalation policies, and post status page updates. Use when the human mentions Ionhour, an Ionhour ping URL, a heartbeat token, asks whether their jobs or endpoints are monitored, why an incident opened, who gets alerted, or what their status page shows, or when you add a scheduled job to a repository that already reports to Ionhour.
 license: MIT
 metadata:
-  version: "1.0.3"
-  homepage: https://docs.ionhour.com/agents/quickstart
+  version: "1.0.4"
 ---
 
 # Ionhour
 
 Ionhour is an uptime monitoring and incident management platform: monitors, incidents, on-call escalation and public status pages. This skill tells you which recipe fits the human's request, which Ionhour MCP tools to call, what to ask before changing anything, and how to report the result.
 
-The full recipes are in `references/recipes.md`. The tool list, grouped by domain, is in `references/mcp-tools.md`. The live tool schemas your client shows are authoritative when they differ from either file.
+The full recipes are in [the recipes file](references/recipes.md). The tool list, grouped by domain, is in [the tools file](references/mcp-tools.md). The live tool schemas your client shows are authoritative when they differ from either file.
 
 ## The two kinds of monitor
 
@@ -24,7 +23,7 @@ Jobs and Checks are separate entities with separate ids and separate tools. Neve
 
 ## When to use
 
-- The human names Ionhour, a ping URL on `signal.ionhour.com`, or the Ionhour MCP server.
+- The human names Ionhour, an Ionhour ping URL, or the Ionhour MCP server.
 - They ask whether their scheduled jobs, workers or endpoints are monitored.
 - They ask why something is failing, why an incident opened, or who was alerted.
 - They want to change a monitor, an alert destination, an escalation policy or a status page.
@@ -32,7 +31,7 @@ Jobs and Checks are separate entities with separate ids and separate tools. Neve
 
 ## Start with the human's request
 
-| The human wants to… | Recipe in `references/recipes.md` | Complete when… |
+| The human wants to… | Recipe | Complete when… |
 | --- | --- | --- |
 | Set up monitoring for a project | Onboard a project | Every approved resource is verified, or configured but unverified with the remaining step named |
 | Connect Ionhour | Connect Ionhour | A read-only call succeeds against the workspace the human confirms |
@@ -49,11 +48,11 @@ Do only what the request needs. An audit is not an implementation, a diagnosis i
 
 ## Rules for every recipe
 
-- `tool_name({...})` in the references means an MCP call, not a shell command.
+- `tool_name({...})` in the references means an MCP call.
 - Discover before you write. Resolve names to ids with `find_job_by_name`, `find_check_by_name` and `list_projects`, and reuse what exists instead of creating duplicates.
 - Ask first before creating a public status page, an announcement, an incident, an alert destination, or before any delete, pause or bulk change. Many deletes are soft and have a `restore_*` tool, but signal and incident history removed with a job or check is not recovered.
-- MCP is the control plane, not the telemetry path. A Job is verified only by a heartbeat from the real runtime to its ping URL (`https://signal.ionhour.com/api/signals/ping/<token>`, plus `/fail` and `/start`). Do not ping from your own session and call the job monitored.
-- The ping URL contains the job's token, which is its only credential. Put it in the runtime's environment or secret store; keep it out of chat, logs and committed files.
+- MCP is the control plane, not the telemetry path. A Job is verified only by a heartbeat from the real runtime to its ping URL (add `/fail` to report a failure, `/start` to report that a run began). Do not ping from your own session and call the job monitored.
+- The ping URL contains the job's token, so anyone who has it can report for the job. Put it in the runtime's environment or secret store; keep it out of chat, logs and committed files.
 - Never ask the human to paste an API key, token or password into the conversation.
 - The connection acts with the signed-in person's current role in one workspace, capped at admin. A `forbidden` or scope error means that role or grant does not allow the action: report it, do not work around it.
 - A plan-limit error ("Your plan allows a maximum of …") is final: stop, quote it, and point the human to **Workspace → Billing**. Call `get_workspace` first before creating several resources; it returns the plan's limits and current usage.
@@ -64,8 +63,8 @@ Do only what the request needs. An audit is not an implementation, a diagnosis i
 ## Connect Ionhour
 
 1. If Ionhour tools are already available, call `whoami({})` and `get_workspace({})` and confirm the workspace name with the human before any write.
-2. If not, the Ionhour connector needs to be signed in. In Claude Code, run `/mcp`, pick `ionhour` and sign in in the browser. In Claude.ai, Claude Desktop or Cowork, open the Ionhour connector and choose Connect. The human picks the workspace on the Ionhour consent page; one connection is bound to one workspace.
-3. If the client cannot reach `https://mcp.ionhour.com` at all, report `blocked` and continue any repository-only work. Do not fall back to a key pasted in chat.
+2. If not, the Ionhour connector needs to be signed in. The human opens the Ionhour connector in Claude, chooses Connect and signs in in the browser; in Claude Code it is in the list of MCP servers. The human picks the workspace on the Ionhour consent page; one connection is bound to one workspace.
+3. If the Ionhour server cannot be reached at all, report `blocked` and continue any repository-only work. Do not fall back to a key pasted in chat.
 
 ## On-call coverage
 
@@ -79,7 +78,7 @@ On-call schedules, teams, rotations and overrides, maintenance windows, routing-
 
 ## Status pages
 
-A status page has rows (components), each linked to exactly one check, job, project or dependency. Create with `create_status_page`, add rows with `add_status_page_component`, and always read the public rendering with `get_status_page_preview`. Incident communication uses `publish_incident_to_status_page`, then `create_incident_update` and `publish_incident_update`; planned notices use `create_announcement`. Everything published is customer-visible: get approval for the page, the wording and the impact first. Custom domains and password protection are dashboard settings.
+A status page has rows (components), each linked to exactly one check, job, project or dependency. Create with `create_status_page`, add rows with `add_status_page_component`, and always read the public rendering with `get_status_page_preview`. Incident communication uses `publish_incident_to_status_page`, then `create_incident_update` and `publish_incident_update`; planned notices use `create_announcement`. Everything published is customer-visible: get approval for the page, the wording and the impact first. Custom domains and password protection are configured in the dashboard.
 
 ## Deployments pause Checks, not Jobs
 
@@ -108,6 +107,6 @@ Use `verified` only when Ionhour itself observed the path the human asked about:
 
 ## References
 
-- `references/recipes.md`: the full recipes, with example calls.
-- `references/mcp-tools.md`: every Ionhour MCP tool by domain, and whether it needs a read or write grant.
-- Documentation index: https://ionhour.com/llms.txt
+- [Recipes](references/recipes.md): the full recipes, with example calls.
+- [Tools](references/mcp-tools.md): every Ionhour MCP tool by domain, and whether it needs a read or write grant.
+- For anything else, point the human to the Ionhour documentation.

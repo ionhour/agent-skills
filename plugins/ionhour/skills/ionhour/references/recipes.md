@@ -1,6 +1,6 @@
-# Ionhour recipes for agents
+# Ionhour recipes
 
-Recipes for AI agents working on Ionhour monitoring, incidents, on-call alerting and status pages for a human. Find the request in the table below. This file ships with the `ionhour` skill and follows the public [Agent Quick Start](https://docs.ionhour.com/agents/quickstart); where the two differ, the live MCP tool schemas decide.
+Recipes for working on Ionhour monitoring, incidents, on-call alerting and status pages for a human. Find the request in the table below. Where this file and the live MCP tool schemas differ, the schemas decide.
 
 Start with the request the human actually made. Do not turn an audit into an implementation, fix a failure during a diagnosis, or create every kind of resource Ionhour supports.
 
@@ -30,16 +30,16 @@ Status-page components can each link a check, a job, a project, or a dependency.
 | Ship a release without false alerts | [Safe deployment](#safe-deployment) | The window was opened, monitors paused, the window ended, and health confirmed |
 | Tell customers what is happening | [Communicate on a status page](#communicate-on-a-status-page) | The announcement is published and visible in the page preview |
 
-If a request contains several of these tasks, follow only the recipes needed for that request. A specific instruction to implement a named change authorizes that scope. A broad request such as "evaluate our monitoring" or "what should we monitor?" does not authorize remote writes, dependency installation, or runtime changes. The [Onboard a project](#onboard-a-project) recipe gets its authority from the human's approval of its proposal, not from the opening request.
+If a request contains several of these tasks, follow only the recipes needed for that request. A specific instruction to implement a named change authorizes that scope. A broad request such as "evaluate our monitoring" or "what should we monitor?" does not authorize remote writes, new dependencies, or runtime changes. The [Onboard a project](#onboard-a-project) recipe gets its authority from the human's approval of its proposal, not from the opening request.
 
 ## Rules shared by every recipe
 
-- Examples in this guide use `tool_name(arguments)` notation; they are MCP calls, not shell commands.
-- Read the live MCP tool schemas before calling tools. They are authoritative when an example in this guide differs. The `ionhour://tools/catalog` resource lists every tool grouped by domain.
+- Examples in this guide use `tool_name(arguments)` notation; they are MCP calls.
+- Read the live MCP tool schemas before calling tools. They are authoritative when an example in this guide differs. The server also offers a tool catalog resource that lists every tool grouped by domain.
 - Use read-only discovery before writes. Resolve names to ids with `find_job_by_name` and `find_check_by_name` and reuse what exists instead of creating duplicates.
 - Ask before expanding beyond the requested scope or creating public status pages, incidents, announcements, alert destinations, paid resources, or destructive changes. Several deletes are soft and reversible with the `restore_*` tools, but signal and incident history is purged on delete and is not recovered.
-- MCP is the control plane, not the telemetry path. Jobs must send heartbeats directly from the real runtime to the public ping URL `https://signal.ionhour.com/api/signals/ping/{token}` (success), `…/{token}/fail` (failure), or `…/{token}/start` (run started). The ping URL contains the job token, which is the job's only credential; keep it out of chat transcripts and source control. See [Control plane, not data plane](https://docs.ionhour.com/api-reference/mcp#control-plane-not-data-plane).
-- Report telemetry with the snippet from `get_job_integration_guide` or the plain ping URL from the real runtime. Official SDKs are documented in the SDK section of the docs as they are published; do not add an SDK dependency that is not listed there. Never send a heartbeat from the agent session and claim the workload is monitored: a heartbeat from the agent proves nothing about the runtime. (The `send_heartbeat`, `send_failure_signal` and `list_signals` tools are not granted to signed-in connector sessions at all.) Never deliberately fail a production workload to test alerting.
+- MCP is the control plane, not the telemetry path. Jobs must send heartbeats directly from the real runtime to the job's public ping URL (success), or to the same URL with `/fail` (failure) or `/start` (run started) added. `register_job` returns the URL. It contains the job token, so anyone who has it can report for the job; keep it out of chat transcripts and source control.
+- Report telemetry with the snippet from `get_job_integration_guide` or the plain ping URL from the real runtime. Official SDKs are documented in the SDK section of the docs as they are published; do not add an SDK dependency that is not listed there. Never send a heartbeat from your own session and claim the workload is monitored: it proves nothing about the runtime. (The `send_heartbeat`, `send_failure_signal` and `list_signals` tools are not granted to signed-in connector sessions at all.) Never deliberately fail a production workload to test alerting.
 - The Ionhour connector signs in with the human's Ionhour account (OAuth). Never ask the human to paste a key, token, or password into the conversation.
 - Request signal payloads, incident notes, and private status-page configuration only when the task requires them.
 - Plan-limit errors return a tool result with `isError: true` and an `error` string of the form "Your `<plan>` plan allows a maximum of N `<resource>`. Please upgrade your plan to add more." Stop, report the message, point the human at **Workspace → Billing** in the dashboard, and do not retry with different values. Call `get_workspace` first so you know the limits and current usage before bulk creation.
@@ -59,11 +59,11 @@ Follow [Connect Ionhour](#connect-ionhour).
 
 Discovery is read-only. In the repository, look for:
 
-- scheduled work, such as crontab files, systemd timers, Kubernetes CronJob manifests, scheduled GitHub Actions, Vercel or Cloudflare cron configuration, Celery beat, Sidekiq, the Laravel scheduler, Airflow DAGs, node-cron, and APScheduler. These are examples, not a complete list. Anything that runs on a schedule or at a regular interval is a candidate for a Job;
+- scheduled work, such as cron entries, system timers, Kubernetes CronJob manifests, scheduled CI workflows, the cron configuration of a hosting platform, and schedulers inside frameworks and task queues (Celery beat, Sidekiq, Laravel, Airflow, APScheduler, cron libraries for Node). These are examples, not a complete list. Anything that runs on a schedule or at a regular interval is a candidate for a Job;
 - long-running workers and queue consumers (Job candidates with a short interval);
-- public URLs and health routes in deploy configuration, environment examples, and the README (Check candidates);
+- public URLs and health routes in the deploy configuration and the documentation (Check candidates);
 - external services the code depends on, such as payment providers, email APIs, or a hosted database (Dependency candidates);
-- existing Ionhour packages, job tokens, and `IONHOUR_*` environment variables.
+- existing use of Ionhour: its SDKs, ping URLs, and configuration names that mention Ionhour.
 
 In Ionhour, call `whoami({})`, `get_workspace({})`, `get_workspace_summary({})`, `list_projects({})`, `list_alert_channels({})`, and `get_alert_routing({})`. `get_workspace` returns the plan's limits and current usage so the proposal fits the plan. If `get_workspace_summary` reports zero monitors, there is nothing to reconcile. Otherwise match what you found against existing monitors with `find_job_by_name` and `find_check_by_name` before you propose anything new.
 
@@ -96,7 +96,7 @@ Show one table with a row per resource: resource, type (Job or Check), project, 
 
 ### 5. Act
 
-Create resources with MCP. Instrument code following [Add monitoring](#add-monitoring). For hosts outside the repository, give the human the exact commands to run. Connect alert channels with [Connect an alert channel](#connect-an-alert-channel).
+Create resources with MCP. Instrument code following [Add monitoring](#add-monitoring). For hosts outside the repository, give the human the exact change to make there. Connect alert channels with [Connect an alert channel](#connect-an-alert-channel).
 
 ### 6. Verify and report
 
@@ -111,9 +111,9 @@ Confirm each resource with a real heartbeat or probe, then [report the outcome](
 Pick the connection path in this order and do not ask the human to choose between options that are not available to them:
 
 1. **Already connected.** If Ionhour MCP tools are present in your session, use them. Make one read-only call: `whoami({})`.
-2. **The Ionhour connector is installed but not signed in.** The server is `https://mcp.ionhour.com` (Streamable HTTP) and signs in with OAuth. In Claude Code, run `/mcp`, select `ionhour`, and complete the browser sign-in. In Claude.ai, Claude Desktop, or Cowork, open the Ionhour connector and choose Connect. On the Ionhour consent page the human picks one workspace; every call is scoped to it and you never pass a workspace id.
-3. **No connector.** Ask the human to install the Ionhour plugin or add `https://mcp.ionhour.com` as a remote MCP server in their client, then sign in. Clients that cannot do OAuth can use an Ionhour API key held in the client's secret settings; see [Connect your MCP client](https://docs.ionhour.com/api-reference/mcp#connect-your-mcp-client). The human sets that up, not you.
-4. **None of these is possible.** Report `blocked`, and continue any repository-only work. Do not fall back to a credential pasted in chat.
+2. **The Ionhour connector is there but not signed in.** It signs in with OAuth. The human opens the Ionhour connector in Claude, chooses Connect, and completes the sign-in in the browser; in Claude Code it is in the list of MCP servers. On the Ionhour consent page the human picks one workspace; every call is scoped to it and you never pass a workspace id.
+3. **No connector.** Tell the human that the Ionhour connector has to be added to their client first, and that the Ionhour documentation explains how. The human sets that up, not you.
+4. **None of these is possible.** Report `blocked`, and continue any repository-only work. Do not fall back to a key pasted in chat.
 
 Never ask the human to paste an API key or password into the conversation.
 
@@ -138,7 +138,7 @@ list_projects({})
 
 An audit is read-only unless the human separately asks you to implement its recommendations.
 
-Inspect the same execution boundaries as [Onboard a project](#2-discover), plus existing projects, dependencies, alert routing, deployments, and status pages. Inspect the boundary that runs, not merely the repository's dominant language. A shell command in a Python repository reports with an HTTP request from the shell; a long-running service reports from inside its own loop after each useful-work checkpoint.
+Inspect the same execution boundaries as [Onboard a project](#2-discover), plus existing projects, dependencies, alert routing, deployments, and status pages. Inspect the boundary that runs, not merely the repository's dominant language. A scheduled script reports with one HTTP request when it ends, whatever language the repository uses; a long-running service reports from inside its own loop after each useful-work checkpoint.
 
 Use the inventory from the connection recipe, then enumerate:
 
@@ -186,13 +186,13 @@ Do not equate a configured monitor with coverage. For jobs, look for recent hear
 
 Choose the monitor that proves the outcome the human cares about:
 
-| Evidence required | Use | Read next |
-| --- | --- | --- |
-| A scheduled task ran on time, and optionally how long it took | Job with a heartbeat from the runtime | [Jobs](https://docs.ionhour.com/monitoring/jobs) |
-| A process, device, or loop reached a recurring useful checkpoint | Job with a short interval | [Monitoring patterns](https://docs.ionhour.com/deep-dive/monitoring-patterns) |
-| A website, API, DNS name, TCP port, or TLS certificate works from outside its failure domain | Check | [Checks](https://docs.ionhour.com/monitoring/checks) |
-| A third-party service your checks depend on is the real root cause | Dependency with a linked check | [Dependencies](https://docs.ionhour.com/monitoring/dependencies) |
-| Health and incidents must be communicated to other people | Status page | [Status pages](https://docs.ionhour.com/explore/status-pages) |
+| Evidence required | Use |
+| --- | --- |
+| A scheduled task ran on time, and optionally how long it took | Job with a heartbeat from the runtime |
+| A process, device, or loop reached a recurring useful checkpoint | Job with a short interval |
+| A website, API, DNS name, TCP port, or TLS certificate works from outside its failure domain | Check |
+| A third-party service your checks depend on is the real root cause | Dependency with a linked check |
+| Health and incidents must be communicated to other people | Status page |
 
 Before writing, find matching resources and the effective alert route:
 
@@ -206,7 +206,7 @@ For a broad request, propose the change and get approval first: the workload, th
 
 Both `register_job` and `create_check` accept a human-readable `interval` such as "every 5 minutes", "hourly", or "daily", which takes priority over `intervalSeconds`. Jobs accept 10 seconds to 7 days; checks accept 10 seconds to 1 hour. If the result is an `isError` envelope mentioning the plan, the plan limit stopped the create; tell the human.
 
-### Example: scheduled command
+### Example: scheduled task
 
 After the scope is approved, create or reconcile the job:
 
@@ -219,9 +219,9 @@ register_job({
 })
 ```
 
-The result includes the job id, its token, and the public ping URL. Have the real scheduler command report to it. The smallest safe integration requests the ping URL after the command succeeds, and the same URL with `/fail` added when it fails, each with a short timeout. Take the line for the scheduler from the integration guide below instead of writing your own.
+The result includes the job id, its token, and the public ping URL. Have the real scheduled task report to it. The smallest safe integration requests the ping URL after the task succeeds, and the same URL with `/fail` added when it fails, each with a short timeout. Take the line for the scheduler from the integration guide below instead of writing your own.
 
-Keep the ping URL in the host's environment or secret store, not in the crontab text you paste into chat. `get_job_integration_guide({"jobId": 42})` returns ready-made snippets for shell, cron, CI, Node, and Python using the job's actual token. Add an optional `?duration=<ms>` query parameter to record run time, and ping `…/start` when a run begins if the human wants start-to-finish correlation.
+Keep the ping URL in the host's environment or secret store, and out of the chat. `get_job_integration_guide({"jobId": 42})` returns ready-made snippets for common schedulers and languages using the job's actual token. Add the optional `duration` query parameter (milliseconds) to record run time, and ping the `/start` address when a run begins if the human wants start-to-finish correlation.
 
 After one safe real run:
 
@@ -251,7 +251,7 @@ list_regions({})
 create_check({
   "name": "api-health",
   "projectId": 3,
-  "url": "https://api.example.com/health",
+  "url": "<the endpoint to probe>",
   "interval": "every 5 minutes",
   "expectedStatusMin": 200,
   "expectedStatusMax": 299,
@@ -278,7 +278,7 @@ get_status_page_preview({"statusPageId": 5})
 
 The response `url` is the public address. A public page is visible to anyone, so ask before creating one unless the human already approved it. Publishing an incident to the page is a separate step (`publish_incident_to_status_page` or `create_announcement`) and needs its own approval. Password protection and custom domains are configured in the dashboard.
 
-Reuse the repository's package manager and lockfile, preserve return values and exit status, and do not instrument beyond the approved scope.
+Follow the repository's existing tooling, preserve return values and exit status, and do not instrument beyond the approved scope.
 
 **Done when:** the saved resource matches the proposal and Ionhour has observed one safe real heartbeat or probe from the intended integration path.
 
@@ -289,7 +289,7 @@ Reuse the repository's package manager and lockfile, preserve return values and 
 Creating a notification destination requires explicit approval. In [Onboard a project](#onboard-a-project), the approved proposal covers it. Discover first, then write.
 
 1. Call `list_alert_channels({})` and `get_alert_routing({})` and reuse a matching destination.
-2. MCP can create two channel types. Email: `create_alert_channel({"type": "email", "name": "Ops inbox", "to": ["ops@example.com"]})`. Webhook: `create_alert_channel({"type": "webhook", "name": "#alerts bridge", "webhookUrl": "<webhook URL supplied by the human>"})`. Never echo a webhook URL that carries a secret.
+2. MCP can create two channel types. Email: `create_alert_channel({"type": "email", "name": "Ops inbox", "to": ["<address supplied by the human>"]})`. Webhook: `create_alert_channel({"type": "webhook", "name": "#alerts bridge", "webhookUrl": "<webhook URL supplied by the human>"})`. Never echo a webhook URL that carries a secret.
 3. Slack, Discord, Microsoft Teams, Telegram, SMS, and PagerDuty are connected by the human in the dashboard under **Alerting → Channels**. Send them there and mark the step `configured but unverified` until the channel appears in `list_alert_channels`.
 4. Alerts reach a channel through the project's escalation policy. Read it with `get_escalation_policy({"projectId": 3})`. To add a step, call `add_escalation_step({"projectId": 3, "alertChannelIds": [11], "delayMinutes": 0})`. Read the policy back afterwards.
 5. Routing rules that override the policy per status or project are read with `get_alert_routing`; editing them is a dashboard task today.
@@ -414,7 +414,7 @@ end_deployment({"deploymentId": 12})
 get_workspace_summary({})
 ```
 
-For a Check, follow with `run_check_probe` and read `get_check_status`. For a Job, wait for the next real heartbeat and confirm with `get_job_status`; do not send one from the agent. `list_deployments({"projectId": 3})` shows the history if the human asks what happened during the window.
+For a Check, follow with `run_check_probe` and read `get_check_status`. For a Job, wait for the next real heartbeat and confirm with `get_job_status`; do not send one yourself. `list_deployments({"projectId": 3})` shows the history if the human asks what happened during the window.
 
 **Done when:** the window is ended, every check it paused is back to `OK` or still paused by another active deployment, every job paused by hand is resumed and has a real post-deploy heartbeat, and no new incident is open for the project.
 
@@ -437,7 +437,7 @@ get_status_page_preview({"statusPageId": 5})
 
 **Done when:** the announcement is visible in the preview with the approved wording and impact, and the human has the public URL.
 
-**If blocked:** report `blocked` when no page exists and the human declines to create one, or when the key is `read_only`. Do not create a public page as a side effect of communicating an incident.
+**If blocked:** report `blocked` when no page exists and the human declines to create one, or when the connection is read-only. Do not create a public page as a side effect of communicating an incident.
 
 ## Report the outcome
 
@@ -455,4 +455,4 @@ Rollback:
 Remaining human step:
 ```
 
-Use `verified` only when Ionhour independently observed the failure-detection path the human asked for. For topics not linked above, use the [MCP reference](https://docs.ionhour.com/api-reference/mcp) and the [complete documentation index](https://ionhour.com/llms.txt).
+Use `verified` only when Ionhour independently observed the failure-detection path the human asked for. For topics not covered here, point the human to the Ionhour documentation.

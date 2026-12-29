@@ -1,7 +1,7 @@
 {
   "name": "ionhour",
   "displayName": "Ionhour",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Uptime monitoring, incident response, on-call alerting and status pages with Ionhour. Adds the Ionhour skill and connects the hosted Ionhour MCP server (sign in with your Ionhour account).",
   "author": {
     "name": "Ionhour",

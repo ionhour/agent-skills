@@ -1,6 +1,6 @@
 # Ionhour MCP tools
 
-Every tool the hosted Ionhour MCP server (`https://mcp.ionhour.com`) exposes, by domain. **Access**: `read` tools work for any role; `write` tools need a role that may change that resource (member or admin); `api key only` tools are not granted to signed-in connector sessions. Your client only lists the tools your connection may call, and the live schemas are authoritative.
+Every tool the hosted Ionhour MCP server exposes, by domain. **Access**: `read` tools work for any role; `write` tools need a role that may change that resource (member or admin); `api key only` tools are not granted to signed-in connector sessions. Your client only lists the tools your connection may call, and the live schemas are authoritative.
 
 
 ## Workspace
@@ -24,7 +24,7 @@ Every tool the hosted Ionhour MCP server (`https://mcp.ionhour.com`) exposes, by
 | `list_projects` | read | List projects in the workspace. Use to resolve a project name to its id before creating checks/jobs or status-page components. Paged. |
 | `create_project` | write | Create a project (a container grouping related checks and jobs). Returns the new project id. |
 | `update_project` | write | Rename a project or change its environment. Only the fields you pass are changed. |
-| `delete_project` | write | Permanently delete a project. Its checks, jobs, and incidents are removed with it. This action cannot be undone. |
+| `delete_project` | write | Soft-delete a project with its checks and jobs. Restorable via restore_project, but signals and incident history are permanently purged and NOT recovered. |
 | `list_deleted_projects` | read | List soft-deleted projects that can be restored with restore_project. |
 | `restore_project` | write | Restore a soft-deleted project (undo delete_project). |
 
@@ -159,7 +159,7 @@ Every tool the hosted Ionhour MCP server (`https://mcp.ionhour.com`) exposes, by
 | `update_status_page_component` | write | Edit a status page component in place (name, description, groupName, enabled, showUptimeBar, position, projectDisplayMode). |
 | `reorder_status_page_components` | write | Set a status page's component display order. Pass the FULL ordered list of component ids (position = array index); omitted ids collide. |
 | `delete_status_page_component` | write | Permanently remove one row from a status page (componentId must belong to statusPageId). |
-| `update_status_page` | write | Update a status page's settings (not its rows). |
+| `update_status_page` | write | Update a status page itself (not its rows). |
 | `delete_status_page` | write | Delete a status page along with its components and announcements. |
 | `list_deleted_status_pages` | read | List soft-deleted status pages that can be restored with restore_status_page. |
 | `restore_status_page` | write | Restore a soft-deleted status page (undo delete_status_page). |
